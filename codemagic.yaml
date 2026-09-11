@@ -1,0 +1,26 @@
+# The build service repository's only file (docs/architecture/store-delivery.md §6).
+#
+# Codemagic links to a repository that holds just this file, never to the drip monorepo:
+# a maker's project code runs on the build machine, so nothing private may be checked out
+# there. app-builds starts `android-preview` through the Codemagic API with two variables,
+# DRIP_RUNNER_URL and DRIP_RUNNER_TOKEN; the script downloads the runner that app-builds
+# serves (android_runner.dart, next to this file in the monorepo) and runs it. There is no
+# triggering section, so nothing but the API starts a build.
+#
+# `flutter` must equal the monorepo's .fvmrc: app-builds' tests hold this copy to it, and the
+# runner refuses a machine with any other version.
+workflows:
+  android-preview:
+    name: drip Android preview
+    instance_type: linux_x2
+    max_build_duration: 40
+    environment:
+      flutter: 3.47.0
+      java: 17
+    scripts:
+      - name: drip runner
+        script: |
+          set -euo pipefail
+          curl -fsS --retry 4 --retry-all-errors -H "Authorization: Bearer $DRIP_RUNNER_TOKEN" \
+            "$DRIP_RUNNER_URL/runner.dart" -o "$HOME/drip_android_runner.dart"
+          dart "$HOME/drip_android_runner.dart"
