@@ -2,13 +2,14 @@
 #
 # Codemagic links to a repository that holds just this file, never to the drip monorepo:
 # a maker's project code runs on the build machine, so nothing private may be checked out
-# there. app-builds starts `android-preview` through the Codemagic API with two variables,
-# DRIP_RUNNER_URL and DRIP_RUNNER_TOKEN; the script downloads the runner that app-builds
-# serves (android_runner.dart, next to this file in the monorepo) and runs it. There is no
-# triggering section, so nothing but the API starts a build.
+# there. app-builds starts `android-preview` or `ios-preview` through the Codemagic API with two
+# variables, DRIP_RUNNER_URL and DRIP_RUNNER_TOKEN; both workflows run the same script, which
+# downloads the runner that app-builds serves (native_runner.dart, next to this file in the
+# monorepo) and runs it. There is no triggering section, so nothing but the API starts a build.
 #
-# `flutter` must equal the monorepo's .fvmrc: app-builds' tests hold this copy to it, and the
-# runner refuses a machine with any other version.
+# `flutter` must equal the monorepo's .fvmrc in every workflow: app-builds' tests hold this copy
+# to it, and the runner refuses a machine with any other version. `xcode: latest` is the newest
+# release Codemagic offers: App Store Connect only takes builds made with a recent SDK.
 workflows:
   android-preview:
     name: drip Android preview
@@ -17,10 +18,19 @@ workflows:
     environment:
       flutter: 3.47.0
       java: 17
-    scripts:
+    scripts: &runner
       - name: drip runner
         script: |
           set -euo pipefail
           curl -fsS --retry 4 --retry-all-errors -H "Authorization: Bearer $DRIP_RUNNER_TOKEN" \
-            "$DRIP_RUNNER_URL/runner.dart" -o "$HOME/drip_android_runner.dart"
-          dart "$HOME/drip_android_runner.dart"
+            "$DRIP_RUNNER_URL/runner.dart" -o "$HOME/drip_native_runner.dart"
+          dart "$HOME/drip_native_runner.dart"
+  ios-preview:
+    name: drip iPhone build
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: 3.47.0
+      xcode: latest
+      cocoapods: default
+    scripts: *runner
