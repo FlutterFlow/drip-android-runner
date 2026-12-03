@@ -13,7 +13,7 @@
 workflows:
   android-preview:
     name: drip Android preview
-    instance_type: linux_x2
+    instance_type: linux_x4
     max_build_duration: 40
     environment:
       flutter: 3.47.0
@@ -27,7 +27,6 @@ workflows:
           dart "$HOME/drip_native_runner.dart"
   ios-preview:
     name: drip iPhone build
-    instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
       flutter: 3.47.0
